@@ -1,9 +1,9 @@
 # 复古游戏机 - 主程序
 import pygame
 import sys
+import os
 from config import *
 from console_ui import ConsoleUI
-from game_controller import GameController
 from tetris_game import TetrisGame
 from linklink_game import LinkLinkGame
 
@@ -19,7 +19,6 @@ class RetroGameConsole:
         self.fonts = self._load_fonts()
         
         self.console_ui = ConsoleUI(self.screen, self.fonts)
-        self.game_controller = GameController()
         
         self.current_state = STATE_MENU
         self.running = True
@@ -30,35 +29,73 @@ class RetroGameConsole:
         self.menu_items = ['俄罗斯方块', '连连看']
         self.selected_menu_item = 0
         
+        self._init_key_repeat()
+    
+    def _init_key_repeat(self):
+        pygame.key.set_repeat(200, 50)
+    
     def _load_fonts(self):
         fonts = {}
-        chinese_fonts = ['simhei', 'microsoftyahei', 'msyh', 'simsun', 'simkai', 'kaiti']
+        
+        chinese_fonts = [
+            'simhei',
+            'SimHei',
+            'microsoftyahei',
+            'Microsoft YaHei',
+            'msyh',
+            'simsun',
+            'SimSun',
+            'simkai',
+            'SimKai',
+            'STKaiti',
+            'kaiti',
+            'fangsong',
+            'youyuan'
+        ]
+        
         font_loaded = False
+        used_font_name = None
         
         for font_name in chinese_fonts:
             try:
-                test_font = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
-                if test_font:
-                    fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
-                    fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
-                    fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
-                    fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
-                    font_loaded = True
-                    break
+                test_font = pygame.font.SysFont(font_name, 24)
+                test_text = test_font.render('测试', True, (255, 255, 255))
+                fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
+                fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
+                fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
+                fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
+                font_loaded = True
+                used_font_name = font_name
+                break
             except:
                 continue
         
         if not font_loaded:
             try:
-                fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
-                fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
-                fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
-                fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
+                system_fonts = pygame.font.get_fonts()
+                for font_name in system_fonts:
+                    if 'hei' in font_name.lower() or 'kai' in font_name.lower() or \
+                       'song' in font_name.lower() or 'fang' in font_name.lower() or \
+                       'chinese' in font_name.lower() or 'china' in font_name.lower():
+                        try:
+                            test_font = pygame.font.SysFont(font_name, 24)
+                            fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
+                            fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
+                            fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
+                            fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
+                            font_loaded = True
+                            used_font_name = font_name
+                            break
+                        except:
+                            continue
             except:
-                fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
-                fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
-                fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
-                fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
+                pass
+        
+        if not font_loaded:
+            fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
+            fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
+            fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
+            fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
         
         return fonts
     
@@ -77,54 +114,52 @@ class RetroGameConsole:
             if event.type == pygame.QUIT:
                 self.running = False
             
-            actions = self.game_controller.handle_event(event)
-            self._process_actions(actions)
+            if event.type == pygame.KEYDOWN:
+                self._handle_key_down(event.key)
             
             clicked_buttons = self.console_ui.handle_event(event)
             if clicked_buttons:
-                button_actions = self._convert_buttons_to_actions(clicked_buttons)
-                self._process_actions(button_actions)
+                for btn in clicked_buttons:
+                    self._handle_button_click(btn)
             
             if self.current_state == STATE_TETRIS:
                 self.tetris_game.handle_event(event)
             elif self.current_state == STATE_LINKLINK:
                 self.linklink_game.handle_event(event)
     
-    def _convert_buttons_to_actions(self, clicked_buttons):
-        actions = []
-        button_mapping = {
-            'up': 'up',
-            'down': 'down',
-            'left': 'left',
-            'right': 'right',
-            'a': 'confirm',
-            'b': 'back',
-            'return': 'back',
-            'restart': 'restart'
-        }
-        
-        for btn in clicked_buttons:
-            if btn in button_mapping:
-                actions.append(button_mapping[btn])
-        
-        return actions
+    def _handle_key_down(self, key):
+        if key == pygame.K_UP or key == pygame.K_w:
+            self._handle_up()
+        elif key == pygame.K_DOWN or key == pygame.K_s:
+            self._handle_down()
+        elif key == pygame.K_LEFT or key == pygame.K_a:
+            self._handle_left()
+        elif key == pygame.K_RIGHT or key == pygame.K_d:
+            self._handle_right()
+        elif key == pygame.K_SPACE or key == pygame.K_RETURN or key == pygame.K_z:
+            self._handle_confirm()
+        elif key == pygame.K_ESCAPE or key == pygame.K_x:
+            self._handle_back()
+        elif key == pygame.K_r:
+            self._handle_restart()
     
-    def _process_actions(self, actions):
-        for action in actions:
-            if action == 'up':
-                self._handle_up()
-            elif action == 'down':
-                self._handle_down()
-            elif action == 'left':
-                self._handle_left()
-            elif action == 'right':
-                self._handle_right()
-            elif action == 'confirm':
-                self._handle_confirm()
-            elif action == 'back':
-                self._handle_back()
-            elif action == 'restart':
-                self._handle_restart()
+    def _handle_button_click(self, btn_name):
+        if btn_name == 'up':
+            self._handle_up()
+        elif btn_name == 'down':
+            self._handle_down()
+        elif btn_name == 'left':
+            self._handle_left()
+        elif btn_name == 'right':
+            self._handle_right()
+        elif btn_name == 'a':
+            self._handle_confirm()
+        elif btn_name == 'b':
+            self._handle_back()
+        elif btn_name == 'return':
+            self._handle_back()
+        elif btn_name == 'restart':
+            self._handle_restart()
     
     def _handle_up(self):
         if self.current_state == STATE_MENU:
@@ -184,19 +219,15 @@ class RetroGameConsole:
     def _render(self):
         self.screen.fill(CONSOLE_COLOR)
         
-        # 绘制游戏机外壳
         self.console_ui.draw_console()
         
-        # 绘制屏幕内容
         self._draw_screen_content()
         
-        # 绘制按钮
         self.console_ui.draw_buttons()
         
         pygame.display.flip()
     
     def _draw_screen_content(self):
-        # 绘制屏幕背景
         pygame.draw.rect(self.screen, SCREEN_BORDER, 
                         (SCREEN_X - 8, SCREEN_Y - 8, SCREEN_WIDTH + 16, SCREEN_HEIGHT + 16))
         pygame.draw.rect(self.screen, SCREEN_BG, 
@@ -210,21 +241,17 @@ class RetroGameConsole:
             self.linklink_game.draw()
     
     def _draw_menu(self):
-        # 标题
         title = self.fonts['title'].render('复古游戏机', True, (255, 221, 136))
         title_rect = title.get_rect(center=(SCREEN_X + SCREEN_WIDTH // 2, SCREEN_Y + 80))
         self.screen.blit(title, title_rect)
         
-        # 装饰线
         pygame.draw.line(self.screen, (255, 221, 136), 
                         (SCREEN_X + 60, SCREEN_Y + 120), 
                         (SCREEN_X + SCREEN_WIDTH - 60, SCREEN_Y + 120), 2)
         
-        # 菜单选项
         for i, item in enumerate(self.menu_items):
             y = SCREEN_Y + 180 + i * 60
             if i == self.selected_menu_item:
-                # 选中状态
                 pygame.draw.rect(self.screen, (255, 204, 102), 
                                 (SCREEN_X + 40, y - 5, SCREEN_WIDTH - 80, 45), border_radius=5)
                 text = self.fonts['large'].render(item, True, (26, 32, 44))
@@ -234,7 +261,6 @@ class RetroGameConsole:
             text_rect = text.get_rect(center=(SCREEN_X + SCREEN_WIDTH // 2, y + 15))
             self.screen.blit(text, text_rect)
         
-        # 提示文字
         hint = self.fonts['small'].render('上下选择 | 确认键开始', True, (200, 200, 180))
         hint_rect = hint.get_rect(center=(SCREEN_X + SCREEN_WIDTH // 2, SCREEN_Y + SCREEN_HEIGHT - 40))
         self.screen.blit(hint, hint_rect)
