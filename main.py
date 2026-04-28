@@ -32,16 +32,34 @@ class RetroGameConsole:
         
     def _load_fonts(self):
         fonts = {}
-        try:
-            fonts['small'] = pygame.font.SysFont(FONT_NAME, FONT_SIZE_SMALL)
-            fonts['medium'] = pygame.font.SysFont(FONT_NAME, FONT_SIZE_MEDIUM)
-            fonts['large'] = pygame.font.SysFont(FONT_NAME, FONT_SIZE_LARGE)
-            fonts['title'] = pygame.font.SysFont(FONT_NAME, FONT_SIZE_TITLE)
-        except:
-            fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
-            fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
-            fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
-            fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
+        chinese_fonts = ['simhei', 'microsoftyahei', 'msyh', 'simsun', 'simkai', 'kaiti']
+        font_loaded = False
+        
+        for font_name in chinese_fonts:
+            try:
+                test_font = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
+                if test_font:
+                    fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
+                    fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
+                    fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
+                    fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
+                    font_loaded = True
+                    break
+            except:
+                continue
+        
+        if not font_loaded:
+            try:
+                fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
+                fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
+                fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
+                fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
+            except:
+                fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
+                fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
+                fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
+                fonts['title'] = pygame.font.Font(None, FONT_SIZE_TITLE)
+        
         return fonts
     
     def run(self):
@@ -59,18 +77,37 @@ class RetroGameConsole:
             if event.type == pygame.QUIT:
                 self.running = False
             
-            # 处理游戏控制器输入
             actions = self.game_controller.handle_event(event)
             self._process_actions(actions)
             
-            # 更新UI按钮状态
-            self.console_ui.handle_event(event)
+            clicked_buttons = self.console_ui.handle_event(event)
+            if clicked_buttons:
+                button_actions = self._convert_buttons_to_actions(clicked_buttons)
+                self._process_actions(button_actions)
             
-            # 传递事件给当前游戏
             if self.current_state == STATE_TETRIS:
                 self.tetris_game.handle_event(event)
             elif self.current_state == STATE_LINKLINK:
                 self.linklink_game.handle_event(event)
+    
+    def _convert_buttons_to_actions(self, clicked_buttons):
+        actions = []
+        button_mapping = {
+            'up': 'up',
+            'down': 'down',
+            'left': 'left',
+            'right': 'right',
+            'a': 'confirm',
+            'b': 'back',
+            'return': 'back',
+            'restart': 'restart'
+        }
+        
+        for btn in clicked_buttons:
+            if btn in button_mapping:
+                actions.append(button_mapping[btn])
+        
+        return actions
     
     def _process_actions(self, actions):
         for action in actions:

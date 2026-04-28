@@ -5,7 +5,7 @@ from config import *
 class Button:
     def __init__(self, x, y, width, height, text='', color=BUTTON_COLOR, 
                  hover_color=BUTTON_HOVER, pressed_color=BUTTON_PRESSED, 
-                 shadow_color=BUTTON_SHADOW, is_round=False):
+                 shadow_color=BUTTON_SHADOW, is_round=False, icon_type=None):
         self.x = x
         self.y = y
         self.width = width
@@ -16,6 +16,7 @@ class Button:
         self.pressed_color = pressed_color
         self.shadow_color = shadow_color
         self.is_round = is_round
+        self.icon_type = icon_type
         
         self.is_hovered = False
         self.is_pressed = False
@@ -37,7 +38,7 @@ class Button:
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.is_clicked(event.pos):
                 self.is_pressed = True
-                return True
+                return False
         elif event.type == pygame.MOUSEBUTTONUP:
             if self.is_pressed and self.is_clicked(event.pos):
                 self.is_pressed = False
@@ -48,16 +49,13 @@ class Button:
         return False
     
     def draw(self, screen, font=None):
-        # 更新按压动画
         if self.is_pressed:
             self.press_animation = min(8, self.press_animation + 2)
         else:
             self.press_animation = max(0, self.press_animation - 1)
         
-        # 计算实际绘制位置（按压时向下移动）
         offset = self.press_animation
         
-        # 绘制阴影
         if self.is_round:
             pygame.draw.circle(screen, self.shadow_color,
                              (self.x + self.width // 2 + 2, 
@@ -68,7 +66,6 @@ class Button:
                            (self.x + 2, self.y + self.shadow_offset + offset, 
                             self.width, self.height), border_radius=8)
         
-        # 绘制按钮主体
         current_color = self.pressed_color if self.is_pressed else \
                        (self.hover_color if self.is_hovered else self.color)
         
@@ -77,29 +74,67 @@ class Button:
                              (self.x + self.width // 2, 
                               self.y + self.height // 2 + offset),
                              self.width // 2)
-            # 高光效果
             pygame.draw.circle(screen, (min(255, current_color[0] + 50),
                                         min(255, current_color[1] + 50),
                                         min(255, current_color[2] + 50)),
                              (self.x + self.width // 3, 
                               self.y + self.height // 3 + offset),
                              self.width // 6)
+            
+            self._draw_icon(screen, current_color, offset)
         else:
             pygame.draw.rect(screen, current_color,
                            (self.x, self.y + offset, self.width, self.height), border_radius=8)
-            # 高光效果
             pygame.draw.rect(screen, (min(255, current_color[0] + 30),
                                         min(255, current_color[1] + 30),
                                         min(255, current_color[2] + 30)),
                            (self.x + 5, self.y + 3 + offset, self.width - 10, self.height // 4), border_radius=4)
         
-        # 绘制文字
         if self.text and font:
             text_color = (26, 32, 44) if self.is_pressed else (255, 255, 255)
             text_surface = font.render(self.text, True, text_color)
             text_rect = text_surface.get_rect(center=(self.x + self.width // 2, 
                                                         self.y + self.height // 2 + offset))
             screen.blit(text_surface, text_rect)
+    
+    def _draw_icon(self, screen, color, offset):
+        if self.icon_type is None:
+            return
+        
+        center_x = self.x + self.width // 2
+        center_y = self.y + self.height // 2 + offset
+        size = self.width // 3
+        
+        icon_color = (26, 32, 44) if self.is_pressed else (255, 255, 255)
+        
+        if self.icon_type == 'up':
+            points = [
+                (center_x, center_y - size),
+                (center_x - size, center_y + size // 2),
+                (center_x + size, center_y + size // 2)
+            ]
+            pygame.draw.polygon(screen, icon_color, points)
+        elif self.icon_type == 'down':
+            points = [
+                (center_x, center_y + size),
+                (center_x - size, center_y - size // 2),
+                (center_x + size, center_y - size // 2)
+            ]
+            pygame.draw.polygon(screen, icon_color, points)
+        elif self.icon_type == 'left':
+            points = [
+                (center_x - size, center_y),
+                (center_x + size // 2, center_y - size),
+                (center_x + size // 2, center_y + size)
+            ]
+            pygame.draw.polygon(screen, icon_color, points)
+        elif self.icon_type == 'right':
+            points = [
+                (center_x + size, center_y),
+                (center_x - size // 2, center_y - size),
+                (center_x - size // 2, center_y + size)
+            ]
+            pygame.draw.polygon(screen, icon_color, points)
 
 class ConsoleUI:
     def __init__(self, screen, fonts):
@@ -108,38 +143,41 @@ class ConsoleUI:
         self._create_buttons()
     
     def _create_buttons(self):
-        # 方向键
         self.dpad_buttons = {
             'up': Button(
                 DPAD_CENTER_X - DPAD_BUTTON_SIZE // 2,
                 DPAD_CENTER_Y - DPAD_BUTTON_SIZE - DPAD_GAP,
                 DPAD_BUTTON_SIZE, DPAD_BUTTON_SIZE,
-                '▲', is_round=True
+                is_round=True, icon_type='up'
             ),
             'down': Button(
                 DPAD_CENTER_X - DPAD_BUTTON_SIZE // 2,
                 DPAD_CENTER_Y + DPAD_GAP,
                 DPAD_BUTTON_SIZE, DPAD_BUTTON_SIZE,
-                '▼', is_round=True
+                is_round=True, icon_type='down'
             ),
             'left': Button(
                 DPAD_CENTER_X - DPAD_BUTTON_SIZE - DPAD_GAP,
                 DPAD_CENTER_Y - DPAD_BUTTON_SIZE // 2,
                 DPAD_BUTTON_SIZE, DPAD_BUTTON_SIZE,
-                '◄', is_round=True
+                is_round=True, icon_type='left'
             ),
             'right': Button(
                 DPAD_CENTER_X + DPAD_GAP,
                 DPAD_CENTER_Y - DPAD_BUTTON_SIZE // 2,
                 DPAD_BUTTON_SIZE, DPAD_BUTTON_SIZE,
-                '►', is_round=True
+                is_round=True, icon_type='right'
             )
         }
         
-        # 功能键
+        func_container_x = WINDOW_WIDTH - 195
+        func_container_width = 110
+        func_btn_spacing = (func_container_width - 2 * FUNC_BUTTON_SIZE) // 3
+        
         self.func_buttons = {
             'return': Button(
-                WINDOW_WIDTH - 180, FUNC_BUTTONS_Y,
+                func_container_x + func_btn_spacing,
+                FUNC_BUTTONS_Y,
                 FUNC_BUTTON_SIZE, FUNC_BUTTON_SIZE,
                 '返回', color=FUNC_BUTTON_COLOR,
                 hover_color=FUNC_BUTTON_HOVER,
@@ -147,7 +185,8 @@ class ConsoleUI:
                 shadow_color=FUNC_BUTTON_SHADOW
             ),
             'restart': Button(
-                WINDOW_WIDTH - 120, FUNC_BUTTONS_Y,
+                func_container_x + 2 * func_btn_spacing + FUNC_BUTTON_SIZE,
+                FUNC_BUTTONS_Y,
                 FUNC_BUTTON_SIZE, FUNC_BUTTON_SIZE,
                 '重启', color=FUNC_BUTTON_COLOR,
                 hover_color=FUNC_BUTTON_HOVER,
@@ -156,7 +195,6 @@ class ConsoleUI:
             )
         }
         
-        # 确认/取消按钮
         self.action_buttons = {
             'a': Button(
                 WINDOW_WIDTH - 150, ACTION_BUTTONS_Y,
@@ -171,13 +209,21 @@ class ConsoleUI:
         }
     
     def handle_event(self, event):
-        # 处理所有按钮的事件
-        for btn in self.dpad_buttons.values():
-            btn.handle_event(event)
-        for btn in self.func_buttons.values():
-            btn.handle_event(event)
-        for btn in self.action_buttons.values():
-            btn.handle_event(event)
+        clicked_buttons = []
+        
+        for name, btn in self.dpad_buttons.items():
+            if btn.handle_event(event):
+                clicked_buttons.append(name)
+        
+        for name, btn in self.func_buttons.items():
+            if btn.handle_event(event):
+                clicked_buttons.append(name)
+        
+        for name, btn in self.action_buttons.items():
+            if btn.handle_event(event):
+                clicked_buttons.append(name)
+        
+        return clicked_buttons
     
     def draw_console(self):
         # 绘制游戏机外壳主体
