@@ -153,6 +153,7 @@ class RetroGameConsole:
                 self.running = False
             
             if event.type == pygame.KEYDOWN:
+                print(f"Key pressed: {event.key} (pygame.K_UP={pygame.K_UP}, pygame.K_w={pygame.K_w})")
                 self._handle_key_down(event.key)
             
             clicked_buttons = self.console_ui.handle_event(event)
@@ -166,22 +167,35 @@ class RetroGameConsole:
                 self.linklink_game.handle_event(event)
     
     def _handle_key_down(self, key):
+        print(f"_handle_key_down called with key: {key}")
+        print(f"Current state: {self.current_state}")
+        
         if key == pygame.K_UP or key == pygame.K_w:
+            print("Handling UP/W key")
             self._handle_up()
         elif key == pygame.K_DOWN or key == pygame.K_s:
+            print("Handling DOWN/S key")
             self._handle_down()
         elif key == pygame.K_LEFT or key == pygame.K_a:
+            print("Handling LEFT/A key")
             self._handle_left()
         elif key == pygame.K_RIGHT or key == pygame.K_d:
+            print("Handling RIGHT/D key")
             self._handle_right()
         elif key == pygame.K_SPACE or key == pygame.K_RETURN or key == pygame.K_z:
+            print("Handling SPACE/ENTER/Z key")
             self._handle_confirm()
         elif key == pygame.K_ESCAPE or key == pygame.K_x:
+            print("Handling ESCAPE/X key")
             self._handle_back()
         elif key == pygame.K_r:
+            print("Handling R key")
             self._handle_restart()
         elif key == pygame.K_p:
+            print("Handling P key")
             self._handle_pause()
+        else:
+            print(f"Key {key} not handled")
     
     def _handle_button_click(self, btn_name):
         if btn_name == 'up':
@@ -202,61 +216,96 @@ class RetroGameConsole:
             self._handle_restart()
     
     def _handle_up(self):
+        print(f"_handle_up called, current state: {self.current_state}")
         if self.current_state == STATE_MENU:
+            print("Handling UP in MENU state")
             self.selected_menu_item = (self.selected_menu_item - 1) % len(self.menu_items)
+            print(f"Selected menu item: {self.selected_menu_item}")
         elif self.current_state == STATE_TETRIS:
+            print("Handling UP in TETRIS state")
             self.tetris_game.rotate()
         elif self.current_state == STATE_LINKLINK:
+            print("Handling UP in LINKLINK state")
             self.linklink_game.move_up()
     
     def _handle_down(self):
+        print(f"_handle_down called, current state: {self.current_state}")
         if self.current_state == STATE_MENU:
+            print("Handling DOWN in MENU state")
             self.selected_menu_item = (self.selected_menu_item + 1) % len(self.menu_items)
+            print(f"Selected menu item: {self.selected_menu_item}")
         elif self.current_state == STATE_TETRIS:
+            print("Handling DOWN in TETRIS state")
             self.tetris_game.move_down()
         elif self.current_state == STATE_LINKLINK:
+            print("Handling DOWN in LINKLINK state")
             self.linklink_game.move_down()
     
     def _handle_left(self):
+        print(f"_handle_left called, current state: {self.current_state}")
         if self.current_state == STATE_TETRIS:
+            print("Handling LEFT in TETRIS state")
             self.tetris_game.move_left()
         elif self.current_state == STATE_LINKLINK:
+            print("Handling LEFT in LINKLINK state")
             self.linklink_game.move_left()
     
     def _handle_right(self):
+        print(f"_handle_right called, current state: {self.current_state}")
         if self.current_state == STATE_TETRIS:
+            print("Handling RIGHT in TETRIS state")
             self.tetris_game.move_right()
         elif self.current_state == STATE_LINKLINK:
+            print("Handling RIGHT in LINKLINK state")
             self.linklink_game.move_right()
     
     def _handle_confirm(self):
+        print(f"_handle_confirm called, current state: {self.current_state}")
         if self.current_state == STATE_MENU:
+            print("Handling CONFIRM in MENU state")
             if self.selected_menu_item == 0:
+                print("Starting TETRIS game")
                 self.current_state = STATE_TETRIS
                 self.tetris_game.start_game()
             elif self.selected_menu_item == 1:
+                print("Starting LINKLINK game")
                 self.current_state = STATE_LINKLINK
                 self.linklink_game.start_game()
         elif self.current_state == STATE_TETRIS:
+            print("Handling CONFIRM in TETRIS state")
             self.tetris_game._hard_drop()
         elif self.current_state == STATE_LINKLINK:
+            print("Handling CONFIRM in LINKLINK state")
             self.linklink_game.select()
     
     def _handle_back(self):
-        if self.current_state in [STATE_TETRIS, STATE_LINKLINK]:
+        print(f"_handle_back called, current state: {self.current_state}")
+        if self.current_state == STATE_MENU:
+            print("Exiting game from MENU state")
+            self.running = False
+        elif self.current_state in [STATE_TETRIS, STATE_LINKLINK]:
+            print("Returning to MENU from game state")
             self.current_state = STATE_MENU
     
     def _handle_restart(self):
+        print(f"_handle_restart called, current state: {self.current_state}")
         if self.current_state == STATE_TETRIS:
+            print("Restarting TETRIS game")
             self.tetris_game.start_game()
         elif self.current_state == STATE_LINKLINK:
+            print("Restarting LINKLINK game")
             self.linklink_game.start_game()
     
     def _handle_pause(self):
+        print(f"_handle_pause called, current state: {self.current_state}")
         if self.current_state == STATE_TETRIS:
+            print("Toggling pause in TETRIS game")
             self.tetris_game.paused = not self.tetris_game.paused
+            print(f"Paused: {self.tetris_game.paused}")
         elif self.current_state == STATE_LINKLINK:
+            print("Toggling pause in LINKLINK game")
             self.linklink_game.paused = not self.linklink_game.paused
+            print(f"Paused: {self.linklink_game.paused}")
     
     def _update(self):
         if self.current_state == STATE_TETRIS:

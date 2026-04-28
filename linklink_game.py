@@ -153,21 +153,39 @@ class LinkLinkGame:
         
         return False
     
+    def _find_first_non_empty(self):
+        for y in range(self.rows):
+            for x in range(self.cols):
+                if self.board[y][x] != 0:
+                    return (x, y)
+        return None
+    
     def move_up(self):
         if self.game_over or self.paused:
             return
         
         if self.selected is None:
-            for y in range(self.rows):
-                for x in range(self.cols):
-                    if self.board[y][x] != 0:
-                        self.selected = (x, y)
-                        return
-        else:
-            x, y = self.selected
-            for new_y in range(y - 1, -1, -1):
-                if self.board[new_y][x] != 0:
-                    self.selected = (x, new_y)
+            first = self._find_first_non_empty()
+            if first:
+                self.selected = first
+            return
+        
+        x, y = self.selected
+        for new_y in range(y - 1, -1, -1):
+            if self.board[new_y][x] != 0:
+                self.selected = (x, new_y)
+                return
+        
+        for new_x in range(x - 1, -1, -1):
+            for new_y in range(self.rows - 1, -1, -1):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
+                    return
+        
+        for new_x in range(self.cols - 1, x, -1):
+            for new_y in range(self.rows - 1, -1, -1):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
                     return
     
     def move_down(self):
@@ -175,12 +193,27 @@ class LinkLinkGame:
             return
         
         if self.selected is None:
-            self.selected = (0, 0)
-        else:
-            x, y = self.selected
-            for new_y in range(y + 1, self.rows):
-                if self.board[new_y][x] != 0:
-                    self.selected = (x, new_y)
+            first = self._find_first_non_empty()
+            if first:
+                self.selected = first
+            return
+        
+        x, y = self.selected
+        for new_y in range(y + 1, self.rows):
+            if self.board[new_y][x] != 0:
+                self.selected = (x, new_y)
+                return
+        
+        for new_x in range(x + 1, self.cols):
+            for new_y in range(self.rows):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
+                    return
+        
+        for new_x in range(x - 1, -1, -1):
+            for new_y in range(self.rows):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
                     return
     
     def move_left(self):
@@ -188,12 +221,27 @@ class LinkLinkGame:
             return
         
         if self.selected is None:
-            self.selected = (0, 0)
-        else:
-            x, y = self.selected
-            for new_x in range(x - 1, -1, -1):
-                if self.board[y][new_x] != 0:
-                    self.selected = (new_x, y)
+            first = self._find_first_non_empty()
+            if first:
+                self.selected = first
+            return
+        
+        x, y = self.selected
+        for new_x in range(x - 1, -1, -1):
+            if self.board[y][new_x] != 0:
+                self.selected = (new_x, y)
+                return
+        
+        for new_y in range(y - 1, -1, -1):
+            for new_x in range(self.cols - 1, -1, -1):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
+                    return
+        
+        for new_y in range(self.rows - 1, y, -1):
+            for new_x in range(self.cols - 1, -1, -1):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
                     return
     
     def move_right(self):
@@ -201,12 +249,27 @@ class LinkLinkGame:
             return
         
         if self.selected is None:
-            self.selected = (0, 0)
-        else:
-            x, y = self.selected
-            for new_x in range(x + 1, self.cols):
-                if self.board[y][new_x] != 0:
-                    self.selected = (new_x, y)
+            first = self._find_first_non_empty()
+            if first:
+                self.selected = first
+            return
+        
+        x, y = self.selected
+        for new_x in range(x + 1, self.cols):
+            if self.board[y][new_x] != 0:
+                self.selected = (new_x, y)
+                return
+        
+        for new_y in range(y + 1, self.rows):
+            for new_x in range(self.cols):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
+                    return
+        
+        for new_y in range(y - 1, -1, -1):
+            for new_x in range(self.cols):
+                if self.board[new_y][new_x] != 0:
+                    self.selected = (new_x, new_y)
                     return
     
     def select(self):
