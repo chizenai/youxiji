@@ -185,11 +185,7 @@ class TetrisGame:
         self._lock_piece()
     
     def handle_event(self, event):
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_p:
-                self.paused = not self.paused
-            elif event.key == pygame.K_SPACE:
-                self._hard_drop()
+        pass
     
     def draw(self):
         # 绘制游戏区域背景

@@ -50,7 +50,15 @@ class RetroGameConsole:
             'STKaiti',
             'kaiti',
             'fangsong',
-            'youyuan'
+            'youyuan',
+            'notosanscjksc',
+            'notosanscjk',
+            'wenquanyizenhei',
+            'wqyzenhei',
+            'wqy-microhei',
+            'droidsansfallback',
+            'arialunicode',
+            'arialunicodems'
         ]
         
         font_loaded = False
@@ -74,9 +82,12 @@ class RetroGameConsole:
             try:
                 system_fonts = pygame.font.get_fonts()
                 for font_name in system_fonts:
-                    if 'hei' in font_name.lower() or 'kai' in font_name.lower() or \
-                       'song' in font_name.lower() or 'fang' in font_name.lower() or \
-                       'chinese' in font_name.lower() or 'china' in font_name.lower():
+                    font_lower = font_name.lower()
+                    if ('hei' in font_lower or 'kai' in font_lower or 
+                        'song' in font_lower or 'fang' in font_lower or 
+                        'chinese' in font_lower or 'china' in font_lower or
+                        'cjk' in font_lower or 'zh' in font_lower or
+                        'cn' in font_lower or 'sc' in font_lower):
                         try:
                             test_font = pygame.font.SysFont(font_name, 24)
                             fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
@@ -85,6 +96,33 @@ class RetroGameConsole:
                             fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
                             font_loaded = True
                             used_font_name = font_name
+                            break
+                        except:
+                            continue
+            except:
+                pass
+        
+        if not font_loaded:
+            try:
+                font_paths = [
+                    'C:/Windows/Fonts/simhei.ttf',
+                    'C:/Windows/Fonts/msyh.ttc',
+                    'C:/Windows/Fonts/simsun.ttc',
+                    'C:/Windows/Fonts/simkai.ttf',
+                    '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
+                    '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
+                    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+                ]
+                
+                for font_path in font_paths:
+                    if os.path.exists(font_path):
+                        try:
+                            fonts['small'] = pygame.font.Font(font_path, FONT_SIZE_SMALL)
+                            fonts['medium'] = pygame.font.Font(font_path, FONT_SIZE_MEDIUM)
+                            fonts['large'] = pygame.font.Font(font_path, FONT_SIZE_LARGE)
+                            fonts['title'] = pygame.font.Font(font_path, FONT_SIZE_TITLE)
+                            font_loaded = True
+                            used_font_name = font_path
                             break
                         except:
                             continue
@@ -142,6 +180,8 @@ class RetroGameConsole:
             self._handle_back()
         elif key == pygame.K_r:
             self._handle_restart()
+        elif key == pygame.K_p:
+            self._handle_pause()
     
     def _handle_button_click(self, btn_name):
         if btn_name == 'up':
@@ -197,6 +237,8 @@ class RetroGameConsole:
             elif self.selected_menu_item == 1:
                 self.current_state = STATE_LINKLINK
                 self.linklink_game.start_game()
+        elif self.current_state == STATE_TETRIS:
+            self.tetris_game._hard_drop()
         elif self.current_state == STATE_LINKLINK:
             self.linklink_game.select()
     
@@ -209,6 +251,12 @@ class RetroGameConsole:
             self.tetris_game.start_game()
         elif self.current_state == STATE_LINKLINK:
             self.linklink_game.start_game()
+    
+    def _handle_pause(self):
+        if self.current_state == STATE_TETRIS:
+            self.tetris_game.paused = not self.tetris_game.paused
+        elif self.current_state == STATE_LINKLINK:
+            self.linklink_game.paused = not self.linklink_game.paused
     
     def _update(self):
         if self.current_state == STATE_TETRIS:
