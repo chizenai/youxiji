@@ -16,67 +16,126 @@ class RetroGameConsole:
         pygame.display.set_caption('复古游戏机')
         
         self.clock = pygame.time.Clock()
+        
+        self._init_key_repeat()
+        
+        self._show_loading_screen("正在加载字体...")
         self.fonts = self._load_fonts()
         
+        self._show_loading_screen("正在初始化界面...")
         self.console_ui = ConsoleUI(self.screen, self.fonts)
         
         self.current_state = STATE_MENU
         self.running = True
         
+        self._show_loading_screen("正在加载游戏...")
         self.tetris_game = TetrisGame(self.screen, self.fonts)
         self.linklink_game = LinkLinkGame(self.screen, self.fonts)
         
         self.menu_items = ['俄罗斯方块', '连连看']
         self.selected_menu_item = 0
-        
-        self._init_key_repeat()
     
     def _init_key_repeat(self):
         pygame.key.set_repeat(200, 50)
     
+    def _show_loading_screen(self, message):
+        self.screen.fill(CONSOLE_COLOR)
+        
+        title_font = pygame.font.Font(None, 48)
+        title = title_font.render("Retro Game Console", True, (26, 32, 44))
+        title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 100))
+        self.screen.blit(title, title_rect)
+        
+        progress_bar_width = 300
+        progress_bar_height = 20
+        progress_bar_x = (WINDOW_WIDTH - progress_bar_width) // 2
+        progress_bar_y = WINDOW_HEIGHT // 2
+        
+        pygame.draw.rect(self.screen, (26, 32, 44),
+                        (progress_bar_x - 2, progress_bar_y - 2, 
+                         progress_bar_width + 4, progress_bar_height + 4),
+                        border_radius=5)
+        
+        pygame.draw.rect(self.screen, (180, 180, 180),
+                        (progress_bar_x, progress_bar_y, 
+                         progress_bar_width, progress_bar_height),
+                        border_radius=5)
+        
+        pygame.draw.rect(self.screen, (255, 221, 136),
+                        (progress_bar_x, progress_bar_y, 
+                         progress_bar_width // 3, progress_bar_height),
+                        border_radius=5)
+        
+        message_font = pygame.font.Font(None, 24)
+        message_text = message_font.render(message, True, (26, 32, 44))
+        message_rect = message_text.get_rect(center=(WINDOW_WIDTH // 2, progress_bar_y + 40))
+        self.screen.blit(message_text, message_rect)
+        
+        hint_font = pygame.font.Font(None, 18)
+        hint = hint_font.render("Loading... Please wait", True, (100, 100, 100))
+        hint_rect = hint.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT - 50))
+        self.screen.blit(hint, hint_rect)
+        
+        pygame.display.flip()
+        
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+    
     def _load_fonts(self):
         fonts = {}
         
-        chinese_fonts = [
+        preferred_fonts = [
             'simhei',
-            'SimHei',
             'microsoftyahei',
-            'Microsoft YaHei',
             'msyh',
             'simsun',
-            'SimSun',
-            'simkai',
-            'SimKai',
-            'STKaiti',
-            'kaiti',
-            'fangsong',
-            'youyuan',
-            'notosanscjksc',
-            'notosanscjk',
-            'wenquanyizenhei',
-            'wqyzenhei',
-            'wqy-microhei',
-            'droidsansfallback',
-            'arialunicode',
-            'arialunicodems'
+            'simkai'
         ]
         
         font_loaded = False
         used_font_name = None
         
-        for font_name in chinese_fonts:
+        for font_name in preferred_fonts:
             try:
-                test_font = pygame.font.SysFont(font_name, 24)
-                test_text = test_font.render('测试', True, (255, 255, 255))
                 fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
                 fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
                 fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
                 fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
                 font_loaded = True
                 used_font_name = font_name
+                print(f"Successfully loaded font: {font_name}")
                 break
-            except:
+            except Exception as e:
+                print(f"Failed to load font {font_name}: {e}")
                 continue
+        
+        if not font_loaded:
+            try:
+                font_paths = [
+                    'C:/Windows/Fonts/simhei.ttf',
+                    'C:/Windows/Fonts/msyh.ttc',
+                    'C:/Windows/Fonts/simsun.ttc',
+                    'C:/Windows/Fonts/simkai.ttf'
+                ]
+                
+                for font_path in font_paths:
+                    if os.path.exists(font_path):
+                        try:
+                            fonts['small'] = pygame.font.Font(font_path, FONT_SIZE_SMALL)
+                            fonts['medium'] = pygame.font.Font(font_path, FONT_SIZE_MEDIUM)
+                            fonts['large'] = pygame.font.Font(font_path, FONT_SIZE_LARGE)
+                            fonts['title'] = pygame.font.Font(font_path, FONT_SIZE_TITLE)
+                            font_loaded = True
+                            used_font_name = font_path
+                            print(f"Successfully loaded font from path: {font_path}")
+                            break
+                        except Exception as e:
+                            print(f"Failed to load font from path {font_path}: {e}")
+                            continue
+            except Exception as e:
+                print(f"Error loading fonts from paths: {e}")
         
         if not font_loaded:
             try:
@@ -89,47 +148,22 @@ class RetroGameConsole:
                         'cjk' in font_lower or 'zh' in font_lower or
                         'cn' in font_lower or 'sc' in font_lower):
                         try:
-                            test_font = pygame.font.SysFont(font_name, 24)
                             fonts['small'] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
                             fonts['medium'] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
                             fonts['large'] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
                             fonts['title'] = pygame.font.SysFont(font_name, FONT_SIZE_TITLE)
                             font_loaded = True
                             used_font_name = font_name
+                            print(f"Successfully loaded system font: {font_name}")
                             break
-                        except:
+                        except Exception as e:
+                            print(f"Failed to load system font {font_name}: {e}")
                             continue
-            except:
-                pass
+            except Exception as e:
+                print(f"Error loading system fonts: {e}")
         
         if not font_loaded:
-            try:
-                font_paths = [
-                    'C:/Windows/Fonts/simhei.ttf',
-                    'C:/Windows/Fonts/msyh.ttc',
-                    'C:/Windows/Fonts/simsun.ttc',
-                    'C:/Windows/Fonts/simkai.ttf',
-                    '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
-                    '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
-                    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
-                ]
-                
-                for font_path in font_paths:
-                    if os.path.exists(font_path):
-                        try:
-                            fonts['small'] = pygame.font.Font(font_path, FONT_SIZE_SMALL)
-                            fonts['medium'] = pygame.font.Font(font_path, FONT_SIZE_MEDIUM)
-                            fonts['large'] = pygame.font.Font(font_path, FONT_SIZE_LARGE)
-                            fonts['title'] = pygame.font.Font(font_path, FONT_SIZE_TITLE)
-                            font_loaded = True
-                            used_font_name = font_path
-                            break
-                        except:
-                            continue
-            except:
-                pass
-        
-        if not font_loaded:
+            print("Warning: No Chinese font found, using default font")
             fonts['small'] = pygame.font.Font(None, FONT_SIZE_SMALL)
             fonts['medium'] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
             fonts['large'] = pygame.font.Font(None, FONT_SIZE_LARGE)
